@@ -323,7 +323,7 @@ async function showCueNoti(){
   const first=notiFirst; notiFirst=false;
   await swReg.showNotification('발표 큐카드  '+(i+1)+' / '+CARDS.length+'  ('+c.slide+')',{
     body: plain(c.en).slice(0,90) + (n? '\n다음: '+plain(n.en).split(' ').slice(0,6).join(' ')+'…':''),
-    tag:'cue-remote', renotify:first, silent:!first, vibrate:first?[80]:undefined, requireInteraction:true,
+    tag:'cue-remote', renotify:first, silent:!first, vibrate:first?[80]:undefined,
     actions:[{action:'prev',title:'◀ 이전'},{action:'next',title:'다음 ▶'}]
   });
 }
@@ -350,7 +350,18 @@ if('serviceWorker' in navigator){
     else if(ev.data==='prev') act(-1,'알림버튼');
   });
 }
-$('noti').addEventListener('click',e=>{e.stopPropagation(); setNoti(!notiOn);});
+let notiHold=null, notiHeld=false;
+async function testNoti(){
+  try{
+    if(Notification.permission!=='granted'){ const p=await Notification.requestPermission(); if(p!=='granted'){logEv('알림 권한 거부');return;} }
+    if(!swReg){ swReg=await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }
+    await swReg.showNotification('큐카드 테스트 알림', {body:'이게 워치에 보이면 브리지는 정상입니다.', tag:'cue-test'});
+    logEv('테스트 알림 발송');
+  }catch(e){ logEv('테스트 알림 실패 '+(e.name||e.message)); }
+}
+$('noti').addEventListener('pointerdown',()=>{ notiHeld=false; notiHold=setTimeout(()=>{notiHeld=true; testNoti();},600); });
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('noti').addEventListener(ev,()=>clearTimeout(notiHold)));
+$('noti').addEventListener('click',e=>{e.stopPropagation(); if(notiHeld){notiHeld=false; return;} setNoti(!notiOn);});
 window.__cueNotiState=()=>({notiOn, sw:!!swReg, perm:(window.Notification?Notification.permission:'none')});
 
 /* ── 타이머 ── */
