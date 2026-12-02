@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0b0b">
+<title>발표 큐카드 · 7p → 8p → 9p</title>
+<style>
+  :root{--bg:#0b0b0b;--fg:#fff;--dim:#8d8d8d;--green:#1ed760;--card:#141414;--line:#262626}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Samsung Sharp Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select:none;-webkit-user-select:none}
+  header{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:13px 18px 9px}
+  .badge{font-size:12px;font-weight:700;letter-spacing:.08em;background:var(--green);color:#000;border-radius:999px;padding:5px 11px}
+  .badge.p8{background:#2b3a67;color:#fff}
+  .badge.p9{background:#5c2d6e;color:#fff}
+  .badge.sos{background:#6b2b2b;color:#fff}
+  .title{font-size:12.5px;color:var(--dim);letter-spacing:.04em;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .count{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .bar{flex:0 0 auto;height:3px;background:var(--line);margin:0 18px;border-radius:2px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:var(--green);transition:width .25s ease}
+  main{flex:1 1 auto;position:relative;display:flex;align-items:center;justify-content:center;padding:12px 18px 0;min-height:0}
+  .card{width:100%;max-width:620px;max-height:100%;overflow-y:auto;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:22px 20px;animation:pop .16s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .kicker{font-size:11px;letter-spacing:.14em;color:var(--green);font-weight:700;margin-bottom:12px;text-transform:uppercase}
+  .kicker.p8{color:#8fa6ff}
+  .kicker.p9{color:#d9a8ff}
+  .kicker.sos{color:#ff9d9d}
+  .en{font-size:25px;line-height:1.42;font-weight:600;letter-spacing:-.01em}
+  .en.small{font-size:21px}
+  .en b{color:var(--green);font-weight:800}
+  .ko{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.6;color:#c7c7c7;display:none}
+  .ko.show{display:block}
+  .ko strong{color:#fff}
+  .peek{flex:0 0 auto;margin:10px 18px 0;padding:11px 14px;border:1px dashed #333;border-radius:14px;
+    font-size:14px;line-height:1.35;color:#9a9a9a;display:flex;gap:9px;align-items:baseline;min-height:44px}
+  .peek .lab{font-size:10.5px;letter-spacing:.1em;color:#5f5f5f;font-weight:700;flex:0 0 auto}
+  .peek .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .peek .txt em{font-style:normal;color:#ddd;font-weight:600}
+  footer{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
+  button{font:inherit;border:1px solid var(--line);background:#181818;color:var(--fg);border-radius:999px;
+    padding:10px 12px;font-size:13px;font-weight:600;white-space:nowrap;flex:0 0 auto}
+  button:active{background:#232323}
+  button.ghost{color:var(--dim)}
+  button.on{background:var(--green);color:#000;border-color:var(--green)}
+  .spacer{flex:1}
+  .timer{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--dim);min-width:42px;text-align:center}
+  .tapzone{position:absolute;top:0;bottom:0;z-index:5}
+  .tapzone.left{left:0;width:34%}
+  .tapzone.right{right:0;width:66%}
+  .evlog{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:10;display:none;max-width:92%;
+    background:rgba(20,20,20,.96);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    font-size:11.5px;line-height:1.7;color:#cfcfcf;font-variant-numeric:tabular-nums;white-space:pre}
+  .status{position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:9;display:none;
+    font-size:11.5px;color:#7fd99a;background:rgba(30,215,96,.1);border:1px solid rgba(30,215,96,.35);
+    padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .status.bad{color:#ff8b8b;background:rgba(255,80,80,.1);border-color:rgba(255,80,80,.4)}
+  .toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:rgba(255,255,255,.12);
+    color:#e4e4e4;font-size:12.5px;padding:9px 15px;border-radius:999px;backdrop-filter:blur(6px);z-index:9;
+    transition:opacity .4s ease;text-align:center;max-width:88%}
+  .done .en{font-size:22px}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge" id="badge">7p</span>
+  <span class="title" id="slidetitle">Value Chain & IS Architecture</span>
+  <span class="count" id="count">1 / 18</span>
+</header>
+<div class="bar"><i id="prog"></i></div>
+<main>
+  <div class="tapzone left" id="prevzone"></div>
+  <div class="tapzone right" id="nextzone"></div>
+  <div class="card" id="card"></div>
+</main>
+<div class="peek"><span class="lab">NEXT</span><span class="txt" id="peek"></span></div>
+<footer>
+  <button class="ghost" id="back">←</button>
+  <button id="hint">힌트</button>
+  <button id="spen">S펜 ●</button>
+  <button id="watch">워치 ○</button>
+  <span class="spacer"></span>
+  <span class="timer" id="timer">0:00</span>
+  <button class="ghost" id="reset">처음</button>
+</footer>
+<div class="toast" id="toast">워치 버튼을 켜면 시계 음악 조작 = 카드 넘기기</div>
+<div class="status" id="status"></div>
+<div class="evlog" id="evlog"></div>
+
+<script>
+const CARDS = [
+ {slide:"7p",title:"Value Chain & IS Architecture",kicker:"7p · 오프닝 (~30초)",
+  en:"So how does Spotify put its strategy into practice? In engineering, <b>Backstage</b> gives developers a standard way to build services.",
+  ko:"<strong>토씨까지 외울 문장.</strong> Mija가 가치사슬 매핑을 먼저 말했으면 \"Mija just mapped these systems onto the value chain.\"로 시작해도 됨. 화면 01번 열을 짚기."},
+ {slide:"7p",title:"Value Chain & IS Architecture",kicker:"7p · 02 · 03",
+  en:"In product operations, <b>personalization</b> recommends content, and <b>Confidence</b> helps teams test changes. In advertising, <b>Toolbelt</b> and <b>Ads AI</b> help teams run campaigns.",
+  ko:"화면 02 → 03 열을 손으로 짚으며. 제품(개인화·Confidence) → 광고(Toolbelt·Ads AI). 여기서 깊게 설명하지 말 것, 이름만."},
+ {slide:"7p",title:"Value Chain & IS Architecture",kicker:"7p · 전환",
+  en:"Now let's look at <b>Backstage</b>.",
+  ko:"<strong>전환 문장. 반드시 외우기.</strong> 여기서 8페이지로 넘김."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 문제 → 해결 (~55초)",
+  en:"As Spotify grew, developers had to search across different tools to find a service, its owner, or its documentation. <b>Backstage</b> brought that information into one portal.",
+  ko:"문제 → 포털. \"신입 개발자가 플레이리스트 서비스의 담당자와 문서를 찾을 때\"를 떠올리면 문장이 따라 나옴."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 5요소 ①",
+  en:"We can explain it using the <b>five components</b> from class. <b>Hardware</b> is the cloud infrastructure and developers' computers.",
+  ko:"수업 5요소로 연결. 화면에 1~5 번호가 떠 있으니 보고 읽어도 됨. 발음: infrastructure."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 5요소 ②",
+  en:"<b>Software</b> is the web portal and service catalog. <b>Data</b> links services to their owners and documentation.",
+  ko:"소프트웨어(포털·서비스 목록) → 데이터(담당자·문서). 발음: catalog, documentation."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 5요소 ③",
+  en:"The <b>procedures</b> are <b>Golden Paths</b>, which help teams build, test, and deploy services. And the <b>people</b> are the developers and platform teams.",
+  ko:"절차(Golden Paths) → 사람(개발자·플랫폼팀). Golden Paths는 고유명사라 또박또박."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 숫자 (제일 중요)",
+  en:"Two years after Backstage was introduced, the time it took new developers to merge their <b>tenth pull request</b> fell by <b>fifty-five percent</b>. That's a historical onboarding measure.",
+  ko:"<strong>한 덩어리로 외우기.</strong> 55%는 '도입 2년 뒤, 10번째 PR 병합까지 걸린 시간'의 감소율. 현재 성과나 전체 업무 속도가 아니라는 한정을 꼭 붙일 것. 출처: backstage.io 도입 문서."},
+ {slide:"8p",title:"Information Systems & IT Infrastructure",kicker:"8p · 넘기기",
+  en:"Now I'll hand over to <b>Patricia</b> to explain personalization and experimentation.",
+  ko:"<strong>마무리 문장. 토씨까지 외우기.</strong> 다음은 Patricia의 9페이지(Personalization stack + Confidence)."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · 오프닝 · 데이터 수집",
+  en:"Every stream, skip, playlist, time of day and device is captured by Spotify's <b>transaction systems</b> and feeds its <b>Business Intelligence</b> layer.",
+  ko:"<strong>첫 문장. 토씨까지 외울 것.</strong> stream / skip / playlist / time of day / device 다섯 개를 손가락으로 세듯 또박또박. TPS → BI 흐름을 먼저 깔아주는 문장."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · 핵심 주장 (여기가 포인트)",
+  en:"What stands out is that Spotify <b>deliberately splits this into two separate stacks</b>, to keep engineering fast and results statistically valid.",
+  ko:"<strong>이 발표의 핵심 문장.</strong> 왜 둘로 나눴나 = ① 개발 속도 ② 통계적 타당성. 여기서 한 박자 쉬고 손으로 둘로 가르는 제스처."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · ① Personalization",
+  en:"The first is <b>Personalization</b>, the machine learning side. Using <b>clustering</b> and <b>collaborative filtering</b>, it decides which audio fits each user at that moment, automatically, millions of times per second.",
+  ko:"ML 쪽. 기법 두 개(clustering, collaborative filtering)는 고유명사처럼 천천히. 발음: collaborative(컬래버러티브). '초당 수백만 번'은 자동화 규모를 보여주는 수치."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · ① 비즈니스 효과",
+  en:"That's what drives <b>lock-in</b>: higher satisfaction and lower churn.",
+  ko:"짧지만 꼭 붙일 것. 기술 → 효과 연결. lock-in = 고착, churn = 이탈률. 두 단어만 강하게."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · ② Confidence",
+  en:"The second is <b>Confidence</b>, the experimentation side. It works as a <b>Decision Support System</b>: every change goes through a controlled <b>A/B test</b> before management decides to roll out or roll back.",
+  ko:"<strong>수업 용어 연결 지점.</strong> Confidence = DSS. 경영진이 roll out(전면 적용) 또는 roll back(되돌림)을 결정. DSS라는 말이 나올 때 교수님이 반응할 가능성 높음."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · ② 비즈니스 효과",
+  en:"That's how Spotify avoids <b>costly missteps</b>.",
+  ko:"한 문장. 실험 체계의 가치 = 값비싼 실수 회피. 여기서 잠깐 멈추고 마지막 문장으로."},
+ {slide:"9p",title:"Personalization & Confidence",kicker:"9p · 마무리 · 닫힌 루프",
+  en:"Together they form a <b>closed loop</b>: user data trains the model, <b>Confidence</b> tests the change, and only then does it reach users.",
+  ko:"<strong>마무리 문장. 토씨까지 외우기.</strong> 데이터 → 모델 학습 → 실험 검증 → 사용자 도달. 손으로 원을 그리면서 말하면 '루프'가 전달됨."},
+ {slide:"SOS",title:"막혔을 때 탈출 문장",kicker:"비상용 · 7p·8p Backstage",
+  en:"In short, <b>Backstage</b> is one portal where developers find services, their owners, and the documentation.",
+  ko:"중간에 머리가 하얘지면 이 문장 하나 던지고 다음 요소로 복귀.",done:true}
+ {slide:"SOS",title:"막혔을 때 탈출 문장",kicker:"비상용 · 9p Personalization",
+  en:"In short, <b>Personalization</b> decides what each user hears, and <b>Confidence</b> proves whether a change is actually better before it ships.",
+  ko:"머리가 하얘지면 이 문장 하나 던지고 '닫힌 루프' 마무리로 바로 점프.",done:true}
+];
+
+let i=0, hintOn=false, spenOn=true;
+const $=id=>document.getElementById(id);
+const card=$('card'), badge=$('badge'), stitle=$('slidetitle'), count=$('count'), prog=$('prog'), peek=$('peek');
+
+function plain(h){return h.replace(/<[^>]+>/g,'');}
+function render(){
+  const c=CARDS[i], isP8=c.slide==='8p';
+  const tone = c.slide==='8p'?' p8' : c.slide==='9p'?' p9' : c.slide==='SOS'?' sos' : '';
+  badge.textContent=c.slide; badge.className='badge'+tone;
+  stitle.textContent=c.title; count.textContent=(i+1)+' / '+CARDS.length;
+  prog.style.width=((i+1)/CARDS.length*100)+'%';
+  card.className='card'+(c.done?' done':'');
+  card.innerHTML='<div class="kicker'+tone+'">'+c.kicker+'</div>'+
+    '<div class="en'+(plain(c.en).length>150?' small':'')+'">'+c.en+'</div>'+
+    '<div class="ko'+(hintOn?' show':'')+'">'+c.ko+'</div>';
+  card.scrollTop=0;
+  const n=CARDS[i+1];
+  if(n){ const w=plain(n.en).split(' ').slice(0,7).join(' '); peek.innerHTML='<em>'+w+'</em> …'; }
+  else { peek.innerHTML='마지막 카드'; }
+}
+function go(n){
+  const x=i+n; if(x<0||x>=CARDS.length) return;
+  i=x; render(); startTimer(); if(typeof syncMeta==='function') syncMeta();
+  const t=$('toast'); if(t){t.style.opacity=0;setTimeout(()=>t.remove(),400);}
+}
+$('nextzone').addEventListener('click',()=>{logEv('다음 ← 화면탭');go(1);});
+$('prevzone').addEventListener('click',()=>{logEv('이전 ← 화면탭');go(-1);});
+$('back').addEventListener('click',e=>{e.stopPropagation();go(-1);});
+$('hint').addEventListener('click',e=>{e.stopPropagation();hintOn=!hintOn;$('hint').classList.toggle('on',hintOn);render();});
+$('reset').addEventListener('click',e=>{e.stopPropagation();i=0;render();stopTimer();});
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();logEv('다음 ← 키보드 '+e.key);go(1);}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1);}
+});
+let sx=null;
+document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(sx===null)return; const dx=e.changedTouches[0].clientX-sx;
+  if(Math.abs(dx)>60){ logEv((dx<0?'다음':'이전')+' ← 스와이프'); go(dx<0?1:-1); } sx=null;},{passive:true});
+
+/* ── S펜 모드: 뒤로가기=다음, 앞으로가기=이전 ── */
+let guard=false;
+function centerHistory(){
+  history.replaceState({p:0},''); history.pushState({p:1},''); history.pushState({p:2},'');
+  guard=true; history.go(-1); setTimeout(()=>{guard=false;},120);
+}
+window.addEventListener('popstate',e=>{
+  if(!spenOn) return;
+  const p=e.state?e.state.p:null;
+  if(guard) return;
+  if(p===0){ logEv('다음 ← 뒤로가기(S펜/엣지제스처)'); go(1); guard=true; history.go(1); setTimeout(()=>{guard=false;},120); }
+  else if(p===2){ logEv('이전 ← 앞으로가기'); go(-1); guard=true; history.go(-1); setTimeout(()=>{guard=false;},120); }
+});
+function setSpen(on){
+  spenOn=on; $('spen').classList.toggle('on',on);
+  $('spen').textContent = on ? 'S펜 ●' : 'S펜 ○';
+  if(on) centerHistory();
+}
+$('spen').addEventListener('click',e=>{e.stopPropagation();setSpen(!spenOn);});
+setSpen(true);
+
+
+/* ── 워치 모드: 시계/이어폰 미디어 조작 = 카드 넘기기 (Media Session) ── */
+let watchOn=false, mAudio=null, mUrl=null, lastAct=0;
+function silentWavUrl(sec, rate){
+  rate = 22050; sec = sec || 15;
+  const n=sec*rate, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  const w=(o,s)=>{for(let k=0;k<s.length;k++)v.setUint8(o+k,s.charCodeAt(k));};
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40,n*2,true);
+  // 20Hz = 스피커로 재생되지 않는 초저주파. 브라우저에는 '소리 나는 중'으로 집계된다.
+  for(let k=0;k<n;k++){
+    const s=Math.sin(2*Math.PI*20*k/rate)*0.3*32767;
+    v.setInt16(44+k*2, Math.max(-32768,Math.min(32767,Math.round(s))), true);
+  }
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+let lastErr='';
+function keepPlaying(){
+  if(!mAudio) return;
+  const p=mAudio.play(); if(p&&p.catch) p.catch(e=>{lastErr=e.name||'play거부'; drawStatus();});
+  if('mediaSession' in navigator) navigator.mediaSession.playbackState='playing';
+}
+function drawStatus(){
+  const el=$('status'); if(!el) return;
+  if(!watchOn){ el.style.display='none'; return; }
+  const ms=('mediaSession' in navigator);
+  const playing=!!mAudio&&!mAudio.paused&&mAudio.currentTime>0;
+  const bad=!ms||!playing||lastErr;
+  el.style.display='block'; el.className='status'+(bad?' bad':'');
+  el.textContent='워치모드 · 미디어API '+(ms?'O':'X')+' · 재생 '+(playing?mAudio.currentTime.toFixed(1)+'s':'X')
+    +(lastErr?' · '+lastErr:'')+' · 수신 '+rxCount;
+}
+let rxCount=0;
+let watchT0=0;
+const evLog=[];
+function logEv(n){
+  evLog.push(((performance.now()/1000).toFixed(1)+'s  '+n));
+  if(evLog.length>9) evLog.shift();
+  const el=$('evlog'); if(el&&el.style.display==='block') el.textContent=evLog.join('\n');
+}
+function act(d,src){
+  const t=Date.now();
+  if(watchT0 && t-watchT0<2000){ logEv('무시(켠직후) '+src); return; }   // 켜자마자 들어오는 자동 play/pause 무시
+  if(t-lastAct<280){ logEv('무시(중복) '+src); return; }
+  lastAct=t; logEv((d>0?'다음 ':'이전 ')+'← '+src);
+  rxCount++; go(d); keepPlaying(); drawStatus();
+  const b=$('watch'); b.style.transform='scale(1.18)'; setTimeout(()=>{b.style.transform='';},150);
+}
+function syncMeta(){
+  if(!('mediaSession' in navigator)) return;
+  const c=CARDS[i];
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:(i+1)+' / '+CARDS.length+'  ·  '+c.slide,
+      artist:plain(c.en).slice(0,60),
+      album:'발표 큐카드'
+    });
+  }catch(e){}
+}
+function bindMediaKeys(){
+  if(!('mediaSession' in navigator)) return;
+  const ms=navigator.mediaSession;
+  const set=(name,fn)=>{ try{ ms.setActionHandler(name,fn); }catch(e){} };
+  ['nexttrack','nextslide','seekforward'].forEach(n=>set(n,()=>act(1,n)));
+  ['previoustrack','previousslide','seekbackward'].forEach(n=>set(n,()=>act(-1,n)));
+  set('pause',()=>act(1,'pause'));            // 시계·버즈의 재생/일시정지 = 다음
+  set('play',()=>{ logEv('play(자동재개·넘기지않음)'); keepPlaying(); });
+  set('stop',()=>{ logEv('stop'); keepPlaying(); });
+  ms.playbackState='playing';
+}
+function setWatch(on){
+  watchOn=on;
+  $('watch').classList.toggle('on',on);
+  $('watch').textContent = on ? '워치 ●' : '워치 ○';
+  if(on){
+    if(!mAudio){ mUrl=silentWavUrl(20,8000); mAudio=new Audio(mUrl); mAudio.loop=true; mAudio.volume=1; }
+    watchT0=Date.now(); logEv('워치모드 ON');
+    keepPlaying(); bindMediaKeys(); syncMeta();
+    clearInterval(window.__stTick); window.__stTick=setInterval(drawStatus,700); drawStatus();
+  }else if(mAudio){
+    clearInterval(window.__stTick); drawStatus();
+    mAudio.pause();
+    if('mediaSession' in navigator) navigator.mediaSession.playbackState='paused';
+  }
+}
+$('status').addEventListener('click',e=>{e.stopPropagation();
+  const el=$('evlog'); const open=el.style.display!=='block';
+  el.style.display=open?'block':'none'; el.textContent=evLog.join('\n')||'기록 없음';});
+$('watch').addEventListener('click',e=>{e.stopPropagation();setWatch(!watchOn);});
+document.addEventListener('visibilitychange',()=>{ if(watchOn&&!document.hidden) keepPlaying(); });
+window.__cue={go:n=>go(n),act:n=>act(n),state:()=>({i:i,watchOn:watchOn,playing:!!mAudio&&!mAudio.paused,
+  meta:(navigator.mediaSession&&navigator.mediaSession.metadata)?navigator.mediaSession.metadata.title:null})};
+
+/* ── 타이머 ── */
+let t0=null,tick=null;
+function startTimer(){ if(tick)return; t0=Date.now();
+  tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
+    $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},250); }
+function stopTimer(){ clearInterval(tick); tick=null; $('timer').textContent='0:00'; }
+
+render();
+</script>
+</body>
+</html>
