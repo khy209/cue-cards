@@ -334,10 +334,6 @@ async function setNoti(on){
       if(perm!=='granted'){ logEv('알림 권한 거부'); b.textContent='알림 ✕'; return; }
       swReg = await navigator.serviceWorker.register('sw.js');
       await navigator.serviceWorker.ready;
-      navigator.serviceWorker.addEventListener('message', ev=>{
-        if(ev.data==='next') act(1,'알림버튼');
-        else if(ev.data==='prev') act(-1,'알림버튼');
-      });
       notiOn=true; b.classList.add('on'); b.textContent='알림 ●';
       logEv('알림 리모컨 ON'); await showCueNoti();
     }catch(e){ logEv('알림 오류 '+(e.name||e.message)); b.textContent='알림 ✕'; }
@@ -345,6 +341,12 @@ async function setNoti(on){
     notiOn=false; b.classList.remove('on'); b.textContent='알림 ○';
     if(swReg){ const ns=await swReg.getNotifications({tag:'cue-remote'}); ns.forEach(n=>n.close()); }
   }
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message', ev=>{
+    if(ev.data==='next') act(1,'알림버튼');
+    else if(ev.data==='prev') act(-1,'알림버튼');
+  });
 }
 $('noti').addEventListener('click',e=>{e.stopPropagation(); setNoti(!notiOn);});
 window.__cueNotiState=()=>({notiOn, sw:!!swReg, perm:(window.Notification?Notification.permission:'none')});
