@@ -84,6 +84,7 @@
   <button id="hint">힌트</button>
   <button id="spen">S펜 ●</button>
   <button id="watch">워치 ○</button>
+  <button id="noti">알림 ○</button>
   <span class="spacer"></span>
   <span class="timer" id="timer">0:00</span>
   <button class="ghost" id="reset">처음</button>
@@ -173,6 +174,7 @@ function render(){
 function go(n){
   const x=i+n; if(x<0||x>=CARDS.length) return;
   i=x; render(); startTimer(); if(typeof syncMeta==='function') syncMeta();
+  if(typeof notiOn!=='undefined' && notiOn) showCueNoti();
   const t=$('toast'); if(t){t.style.opacity=0;setTimeout(()=>t.remove(),400);}
 }
 $('nextzone').addEventListener('click',()=>{logEv('다음 ← 화면탭');go(1);});
@@ -214,6 +216,7 @@ setSpen(true);
 
 /* ── 워치 모드: 시계/이어폰 미디어 조작 = 카드 넘기기 (Media Session) ── */
 let watchOn=false, mAudio=null, mUrl=null, lastAct=0;
+const ART='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 function silentWavUrl(sec, rate){
   rate = 22050; sec = sec || 15;
   const n=sec*rate, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
@@ -268,8 +271,12 @@ function syncMeta(){
     navigator.mediaSession.metadata=new MediaMetadata({
       title:(i+1)+' / '+CARDS.length+'  ·  '+c.slide,
       artist:plain(c.en).slice(0,60),
-      album:'발표 큐카드'
+      album:'발표 큐카드',
+      artwork:[{src:ART,sizes:'256x256',type:'image/png'}]
     });
+    if(mAudio && isFinite(mAudio.duration)){
+      navigator.mediaSession.setPositionState({duration:mAudio.duration,playbackRate:1,position:Math.min(mAudio.currentTime,mAudio.duration)});
+    }
   }catch(e){}
 }
 function bindMediaKeys(){
@@ -305,6 +312,42 @@ $('watch').addEventListener('click',e=>{e.stopPropagation();setWatch(!watchOn);}
 document.addEventListener('visibilitychange',()=>{ if(watchOn&&!document.hidden) keepPlaying(); });
 window.__cue={go:n=>go(n),act:n=>act(n),state:()=>({i:i,watchOn:watchOn,playing:!!mAudio&&!mAudio.paused,
   meta:(navigator.mediaSession&&navigator.mediaSession.metadata)?navigator.mediaSession.metadata.title:null})};
+
+
+/* ── 알림 리모컨: 워치에 뜬 알림의 [이전]/[다음] 버튼으로 카드 넘기기 ── */
+let notiOn=false, swReg=null;
+async function showCueNoti(){
+  if(!swReg) return;
+  const c=CARDS[i], n=CARDS[i+1];
+  await swReg.showNotification('발표 큐카드  '+(i+1)+' / '+CARDS.length+'  ('+c.slide+')',{
+    body: plain(c.en).slice(0,90) + (n? '\n다음: '+plain(n.en).split(' ').slice(0,6).join(' ')+'…':''),
+    tag:'cue-remote', renotify:false, silent:true, requireInteraction:true,
+    actions:[{action:'prev',title:'◀ 이전'},{action:'next',title:'다음 ▶'}]
+  });
+}
+async function setNoti(on){
+  const b=$('noti');
+  if(on){
+    try{
+      if(!('serviceWorker' in navigator)||!('Notification' in window)){ logEv('알림 미지원'); return; }
+      const perm = await Notification.requestPermission();
+      if(perm!=='granted'){ logEv('알림 권한 거부'); b.textContent='알림 ✕'; return; }
+      swReg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      navigator.serviceWorker.addEventListener('message', ev=>{
+        if(ev.data==='next') act(1,'알림버튼');
+        else if(ev.data==='prev') act(-1,'알림버튼');
+      });
+      notiOn=true; b.classList.add('on'); b.textContent='알림 ●';
+      logEv('알림 리모컨 ON'); await showCueNoti();
+    }catch(e){ logEv('알림 오류 '+(e.name||e.message)); b.textContent='알림 ✕'; }
+  }else{
+    notiOn=false; b.classList.remove('on'); b.textContent='알림 ○';
+    if(swReg){ const ns=await swReg.getNotifications({tag:'cue-remote'}); ns.forEach(n=>n.close()); }
+  }
+}
+$('noti').addEventListener('click',e=>{e.stopPropagation(); setNoti(!notiOn);});
+window.__cueNotiState=()=>({notiOn, sw:!!swReg, perm:(window.Notification?Notification.permission:'none')});
 
 /* ── 타이머 ── */
 let t0=null,tick=null;
