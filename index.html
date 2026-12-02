@@ -316,12 +316,14 @@ window.__cue={go:n=>go(n),act:n=>act(n),state:()=>({i:i,watchOn:watchOn,playing:
 
 /* ── 알림 리모컨: 워치에 뜬 알림의 [이전]/[다음] 버튼으로 카드 넘기기 ── */
 let notiOn=false, swReg=null;
+let notiFirst=true;
 async function showCueNoti(){
   if(!swReg) return;
   const c=CARDS[i], n=CARDS[i+1];
+  const first=notiFirst; notiFirst=false;
   await swReg.showNotification('발표 큐카드  '+(i+1)+' / '+CARDS.length+'  ('+c.slide+')',{
     body: plain(c.en).slice(0,90) + (n? '\n다음: '+plain(n.en).split(' ').slice(0,6).join(' ')+'…':''),
-    tag:'cue-remote', renotify:false, silent:true, requireInteraction:true,
+    tag:'cue-remote', renotify:first, silent:!first, vibrate:first?[80]:undefined, requireInteraction:true,
     actions:[{action:'prev',title:'◀ 이전'},{action:'next',title:'다음 ▶'}]
   });
 }
@@ -338,7 +340,7 @@ async function setNoti(on){
       logEv('알림 리모컨 ON'); await showCueNoti();
     }catch(e){ logEv('알림 오류 '+(e.name||e.message)); b.textContent='알림 ✕'; }
   }else{
-    notiOn=false; b.classList.remove('on'); b.textContent='알림 ○';
+    notiOn=false; notiFirst=true; b.classList.remove('on'); b.textContent='알림 ○';
     if(swReg){ const ns=await swReg.getNotifications({tag:'cue-remote'}); ns.forEach(n=>n.close()); }
   }
 }
