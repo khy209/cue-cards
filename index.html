@@ -52,11 +52,10 @@
   .tapzone.left{left:0;width:34%}.tapzone.right{right:0;width:66%}
   .toast{position:fixed;left:50%;bottom:124px;transform:translateX(-50%);background:rgba(255,255,255,.12);
     color:#e4e4e4;font-size:12.5px;padding:9px 15px;border-radius:999px;z-index:9;transition:opacity .4s ease;max-width:88%;text-align:center}
-  /* 편집기 */
   .sheet{position:fixed;inset:0;background:#0b0b0b;z-index:20;display:none;flex-direction:column;
     padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   .sheet.open{display:flex}
-  .sheet h2{margin:0;padding:16px 18px 8px;font-size:17px}
+  .sheet h2{margin:0;padding:18px 18px 6px;font-size:19px}
   .sheet .help{padding:0 18px 10px;font-size:12.5px;line-height:1.6;color:#8d8d8d}
   .sheet .help code{background:#1c1c1c;color:#ccc;padding:1px 5px;border-radius:5px;font-size:12px}
   textarea{flex:1 1 auto;margin:0 18px;background:#141414;color:#eee;border:1px solid var(--line);border-radius:14px;
@@ -64,13 +63,14 @@
   .opts{display:flex;align-items:center;gap:10px;padding:12px 18px 0;font-size:13px;color:#aaa;flex-wrap:wrap}
   .opts input[type=range]{flex:1;min-width:120px;accent-color:var(--green)}
   .sheetbtns{display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom))}
-  .sheetbtns button{flex:1}
+  .sheetbtns button{flex:1;padding:13px 10px;font-size:14px}
   .prim{background:var(--green);color:#000;border-color:var(--green)}
+  .status{flex:0 0 auto;text-align:center;font-size:11px;color:#6a6a6a;padding:6px 18px 0;min-height:0}
 </style>
 </head>
 <body>
 <header>
-  <span class="badge" id="badge">7p</span>
+  <span class="badge" id="badge">·</span>
   <span class="title" id="slidetitle"></span>
   <span class="count" id="count">1 / 1</span>
 </header>
@@ -80,6 +80,7 @@
   <div class="tapzone right" id="nextzone"></div>
   <div class="card" id="card"></div>
 </main>
+<div class="status" id="status"></div>
 <div class="peek"><span class="lab">NEXT</span><span class="txt" id="peek"></span></div>
 <footer>
   <button class="ghost" id="back">←</button>
@@ -94,30 +95,30 @@
 <div class="toast" id="toast">S펜 버튼 1번 = 다음 · 2번 = 이전</div>
 
 <div class="sheet" id="sheet">
-  <h2>스크립트 붙여넣기</h2>
+  <h2 id="sheetTitle">대본 붙여넣기</h2>
   <div class="help">
-    대본을 통째로 붙여넣으면 문장 단위로 잘라 카드로 만들어. 짧은 문장은 2개씩 묶고, 긴 문장은 혼자 한 장이 돼.<br>
-    <code># 7p | 제목</code> 줄 = 이후 카드의 슬라이드 라벨 · <code>&gt; 한글 메모</code> 줄 = 직전 카드의 한글 힌트 · <b>빈 줄</b> = 무조건 카드 끊기
+    발표 대본을 통째로 붙여넣고 <b>시작</b>을 누르면 카드가 자동으로 만들어져. 짧은 문장은 2개씩 묶고, 긴 문장은 혼자 한 장이 돼.
+    문장 첫 단어와 고유명사·숫자는 자동으로 초록색이 돼. <code>*단어*</code>로 감싸면 원하는 단어도 초록색.<br>
+    선택: <code># 7p | 슬라이드 제목</code> 줄 = 라벨 · <code>&gt; 한글 메모</code> 줄 = 직전 카드 힌트 · 빈 줄 = 카드 끊기
   </div>
-  <textarea id="ta" spellcheck="false"></textarea>
+  <textarea id="ta" spellcheck="false" placeholder="여기에 대본을 전부 붙여넣으세요."></textarea>
   <div class="opts">
     <span>카드 최대 길이</span>
     <input type="range" id="len" min="80" max="320" step="10" value="240">
-    <span id="lenval">160자</span>
+    <span id="lenval">240자</span>
   </div>
   <div class="sheetbtns">
-    <button class="ghost" id="loadDefault">기본 대본</button>
+    <button class="ghost" id="loadDefault">예시 대본</button>
     <button class="ghost" id="cancel">취소</button>
-    <button class="prim" id="apply">적용</button>
+    <button class="prim" id="apply">시작</button>
   </div>
 </div>
 
 <script>
-/* ---------- 기본 대본 ---------- */
 const DEFAULT_SRC = [
 "# 7p | Value Chain & IS Architecture",
 "So how does Spotify put its strategy into practice? In engineering, Backstage gives developers a standard way to build services.",
-"> 토씨까지 외울 오프닝. 화면 01번 열을 짚기. Mija가 가치사슬을 먼저 말했으면 \"Mija just mapped these systems onto the value chain.\"로 시작해도 됨.",
+"> 토씨까지 외울 오프닝. 화면 01번 열을 짚기.",
 "",
 "In product operations, personalization recommends content, and Confidence helps teams test changes. In advertising, Toolbelt and Ads AI help teams run campaigns.",
 "> 화면 02 → 03 열을 손으로 짚으며. 깊게 설명하지 말 것, 이름만.",
@@ -127,100 +128,107 @@ const DEFAULT_SRC = [
 "",
 "# 8p | Information Systems & IT Infrastructure",
 "As Spotify grew, developers had to search across different tools to find a service, its owner, or its documentation. Backstage brought that information into one portal.",
-"> 문제 → 포털. 신입 개발자가 담당자와 문서를 찾는 장면을 떠올리기.",
+"> 문제 → 포털.",
 "",
 "We can explain it using the five components from class. Hardware is the cloud infrastructure and developers' computers.",
-"> 수업 5요소로 연결. 화면 1~5 번호를 보고 읽어도 됨.",
 "",
 "Software is the web portal and service catalog. Data links services to their owners and documentation.",
-"> 소프트웨어(포털·서비스 목록) → 데이터(담당자·문서).",
 "",
 "The procedures are Golden Paths, which help teams build, test, and deploy services. And the people are the developers and platform teams.",
-"> 절차(Golden Paths) → 사람(개발자·플랫폼팀).",
 "",
 "Two years after Backstage was introduced, the time it took new developers to merge their tenth pull request fell by fifty-five percent. That's a historical onboarding measure.",
-"> 한 덩어리로 외우기. 55%는 '도입 2년 뒤, 10번째 PR 병합까지 걸린 시간'의 감소율. 전체 업무 속도가 아니라는 한정 필수. 출처 backstage.io.",
+"> 55%는 '도입 2년 뒤, 10번째 PR 병합까지 걸린 시간'의 감소율. 전체 업무 속도가 아니라는 한정 필수.",
 "",
 "Now I'll hand over to Patricia to explain personalization and experimentation.",
-"> 마무리 문장. 다음은 Patricia의 9페이지.",
+"> 마무리 문장.",
 "",
 "# SOS | 막혔을 때 탈출 문장",
-"In short, Backstage is one portal where developers find services, their owners, and the documentation.",
-"> 머리가 하얘지면 이 문장 하나 던지고 복귀."
+"In short, Backstage is one portal where developers find services, their owners, and the documentation."
 ].join("\n");
 
-/* ---------- 분할기 ---------- */
+/* ---------- 하이라이트 ---------- */
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function hl(text){
+  let s = esc(text).replace(/\*([^*]+)\*/g,'\u0002$1\u0003');
+  const toks = s.split(/(\s+)/);
+  let sentStart = true;
+  const out = toks.map(tok=>{
+    if(!tok || /^\s+$/.test(tok)) return tok;
+    const core = tok.replace(/^[^0-9A-Za-z\u00C0-\u024F\uAC00-\uD7A3\u0002]+/, '').replace(/[^0-9A-Za-z%\u00C0-\u024F\uAC00-\uD7A3\u0003]+$/, '');
+    let mark = false;
+    if(core){
+      if(sentStart) mark = true;
+      else if(/[0-9]/.test(core)) mark = true;
+      else if(/^[A-Z][A-Za-z'\u2019-]*$/.test(core) && core !== 'I') mark = true;
+    }
+    const res = (mark && core) ? tok.replace(core, '\u0002'+core+'\u0003') : tok;
+    sentStart = /[.!?][")'\u201d\u2019]?$/.test(tok);
+    return res;
+  }).join('');
+  return out.replace(/\u0002/g,'<b>').replace(/\u0003/g,'</b>');
+}
+
+/* ---------- 분할 ---------- */
 function splitSentences(t){
-  const protect = t.replace(/\b(Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e|Inc|Ltd|Co)\./g, (m)=>m.replace('.','\u0001'));
-  const parts = protect.split(/(?<=[.!?])\s+(?=[A-Z0-9"'\u201c])|(?<=[.!?])(?=$)/g);
-  return parts.map(s=>s.replace(/\u0001/g,'.').trim()).filter(Boolean);
+  const p = t.replace(/\b(Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e|Inc|Ltd|Co)\./g, m=>m.replace('.','\u0001'));
+  return p.split(/(?<=[.!?])\s+(?=[A-Z0-9"'\u201c\uAC00-\uD7A3])/g)
+          .map(s=>s.replace(/\u0001/g,'.').trim()).filter(Boolean);
 }
 function build(src, maxLen){
-  const lines = src.split(/\r?\n/);
-  const cards = [];
-  let slide = {label:'', title:''};
-  let buffer = [];
-  const flushText = (text)=>{
+  const lines = src.split(/\r?\n/); const cards=[];
+  let slide={label:'',title:''}, buf=[];
+  const flush = (text)=>{
     if(!text.trim()) return;
-    const sents = splitSentences(text);
-    let cur = [];
-    const push = ()=>{ if(cur.length){ cards.push({slide:slide.label,title:slide.title,en:cur.join(' '),ko:''}); cur=[]; } };
+    const sents = splitSentences(text); let cur=[];
+    const push=()=>{ if(cur.length){cards.push({slide:slide.label,title:slide.title,en:cur.join(' '),ko:''});cur=[];} };
     for(const s of sents){
       if(cur.length===0){ cur.push(s); if(s.length>maxLen) push(); continue; }
-      const joined = cur.join(' ')+' '+s;
-      if(cur.length>=2 || joined.length>maxLen){ push(); cur.push(s); if(s.length>maxLen) push(); }
-      else { cur.push(s); }
+      const j = cur.join(' ')+' '+s;
+      if(cur.length>=2 || j.length>maxLen){ push(); cur.push(s); if(s.length>maxLen) push(); }
+      else cur.push(s);
     }
     push();
   };
   for(const raw of lines){
     const line = raw.trim();
-    if(line.startsWith('#')){
-      flushText(buffer.join(' ')); buffer=[];
-      const body = line.replace(/^#+\s*/,'');
-      const bits = body.split('|');
-      slide = {label:(bits[0]||'').trim(), title:(bits[1]||'').trim()};
-      continue;
-    }
-    if(line.startsWith('>')){
-      flushText(buffer.join(' ')); buffer=[];
+    if(line.startsWith('#')){ flush(buf.join(' ')); buf=[];
+      const bits = line.replace(/^#+\s*/,'').split('|');
+      slide = {label:(bits[0]||'').trim(), title:(bits[1]||'').trim()}; continue; }
+    if(line.startsWith('>')){ flush(buf.join(' ')); buf=[];
       const note = line.replace(/^>\s*/,'');
-      if(cards.length) cards[cards.length-1].ko += (cards[cards.length-1].ko?'<br>':'')+note;
-      continue;
-    }
-    if(line===''){ flushText(buffer.join(' ')); buffer=[]; continue; }
-    buffer.push(line);
+      if(cards.length) cards[cards.length-1].ko += (cards[cards.length-1].ko?'<br>':'')+esc(note); continue; }
+    if(line===''){ flush(buf.join(' ')); buf=[]; continue; }
+    buf.push(line);
   }
-  flushText(buffer.join(' '));
-  return cards.length?cards:[{slide:'',title:'',en:'붙여넣은 스크립트가 비어 있어요.',ko:''}];
+  flush(buf.join(' '));
+  return cards;
 }
 
 /* ---------- 상태 ---------- */
 const $=id=>document.getElementById(id);
-let SRC = localStorage.getItem('cue_src') || DEFAULT_SRC;
+let SRC = localStorage.getItem('cue_src') || '';
 let MAXLEN = +(localStorage.getItem('cue_len') || 240);
-let CARDS = build(SRC, MAXLEN);
+let CARDS = SRC ? build(SRC, MAXLEN) : [];
 let i=0, hintOn=false, spenOn=true, mediaOn=false;
 
-function plain(h){return h.replace(/<[^>]+>/g,'');}
 function render(){
-  const c=CARDS[i]; const alt = /8/.test(c.slide);
-  $('badge').textContent=c.slide||'·';
-  $('badge').className='badge'+(alt?' alt':'');
+  if(!CARDS.length) return;
+  const c=CARDS[i], alt=/8/.test(c.slide);
+  $('badge').textContent=c.slide||'·'; $('badge').className='badge'+(alt?' alt':'');
   $('slidetitle').textContent=c.title||'';
   $('count').textContent=(i+1)+' / '+CARDS.length;
   $('prog').style.width=((i+1)/CARDS.length*100)+'%';
   const L=c.en.length;
-  $('card').innerHTML =
-    (c.slide||c.title ? '<div class="kicker'+(alt?' alt':'')+'">'+(c.slide||'')+(c.title?' · '+c.title:'')+'</div>' : '')+
-    '<div class="en'+(L>150?' s1':'')+(L>260?' s2':'')+'">'+c.en+'</div>'+
+  $('card').innerHTML=(c.slide||c.title?'<div class="kicker'+(alt?' alt':'')+'">'+esc(c.slide||'')+(c.title?' · '+esc(c.title):'')+'</div>':'')+
+    '<div class="en'+(L>150?' s1':'')+(L>260?' s2':'')+'">'+hl(c.en)+'</div>'+
     (c.ko?'<div class="ko'+(hintOn?' show':'')+'">'+c.ko+'</div>':'');
   $('card').scrollTop=0;
   const n=CARDS[i+1];
-  $('peek').innerHTML = n ? '<em>'+plain(n.en).split(' ').slice(0,7).join(' ')+'</em> …' : '마지막 카드';
+  $('peek').innerHTML = n ? '<em>'+esc(n.en.split(' ').slice(0,7).join(' '))+'</em> …' : '마지막 카드';
   if(mediaOn) setMeta();
 }
 function go(n){
+  if(!CARDS.length) return;
   const x=i+n; if(x<0||x>=CARDS.length) return;
   i=x; render(); startTimer();
   const t=$('toast'); if(t){t.style.opacity=0;setTimeout(()=>t.remove(),400);}
@@ -237,16 +245,13 @@ document.addEventListener('keydown',e=>{
 });
 let sx=null;
 document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;},{passive:true});
-document.addEventListener('touchend',e=>{
-  if(sx===null)return; const dx=e.changedTouches[0].clientX-sx;
-  if(Math.abs(dx)>60) go(dx<0?1:-1); sx=null;},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;
+  if(Math.abs(dx)>60)go(dx<0?1:-1);sx=null;},{passive:true});
 
-/* ---------- S펜(뒤로가기 가로채기) ---------- */
+/* ---------- S펜 ---------- */
 let guard=false;
-function centerHistory(){
-  history.replaceState({p:0},''); history.pushState({p:1},''); history.pushState({p:2},'');
-  guard=true; history.go(-1); setTimeout(()=>{guard=false;},120);
-}
+function centerHistory(){ history.replaceState({p:0},''); history.pushState({p:1},''); history.pushState({p:2},'');
+  guard=true; history.go(-1); setTimeout(()=>{guard=false;},120); }
 window.addEventListener('popstate',e=>{
   if(!spenOn||guard) return;
   const p=e.state?e.state.p:null;
@@ -255,55 +260,76 @@ window.addEventListener('popstate',e=>{
 });
 function setSpen(on){ spenOn=on; $('spen').classList.toggle('on',on); $('spen').textContent=on?'S펜 ●':'S펜 ○'; if(on) centerHistory(); }
 $('spen').addEventListener('click',e=>{e.stopPropagation();setSpen(!spenOn);});
-setSpen(true);
 
-/* ---------- 미디어 리모컨(버즈·워치·이어폰 버튼) ---------- */
-let audio=null;
-const SILENT="data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQ4AAACAgICAgICAgICAgICAgA==";
+/* ---------- 미디어 리모컨 (20초 무음 WAV) ---------- */
+let mAudio=null, mUrl=null;
+function silentWavUrl(sec, rate){
+  const n=sec*rate, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  const w=(o,s)=>{for(let k=0;k<s.length;k++) v.setUint8(o+k, s.charCodeAt(k));};
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
 function setMeta(){
-  if(!('mediaSession' in navigator)) return;
+  if(!('mediaSession' in navigator)||!CARDS.length) return;
   const c=CARDS[i];
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title:(i+1)+'/'+CARDS.length+' · '+plain(c.en).slice(0,60),
-    artist:(c.slide||'')+(c.title?' · '+c.title:''),
-    album:'발표 큐카드'
-  });
-  navigator.mediaSession.playbackState='playing';
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:(i+1)+'/'+CARDS.length+' · '+c.en.slice(0,60),
+      artist:(c.slide||'')+(c.title?' · '+c.title:''), album:'발표 큐카드',
+      artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]
+    });
+    navigator.mediaSession.playbackState='playing';
+    if(mAudio && isFinite(mAudio.duration))
+      navigator.mediaSession.setPositionState({duration:mAudio.duration,playbackRate:1,position:Math.min(mAudio.currentTime,mAudio.duration)});
+  }catch(e){}
+}
+function drawStatus(){
+  const playing = !!mAudio && !mAudio.paused;
+  $('status').textContent = mediaOn ? ('리모컨 ON · 미디어API '+(('mediaSession' in navigator)?'O':'X')+' · 재생 '+(playing?'O':'X')) : '';
 }
 async function enableMedia(){
   try{
-    if(!audio){ audio=new Audio(SILENT); audio.loop=true; audio.volume=0.001; }
-    await audio.play();
+    if(!mAudio){ mUrl=silentWavUrl(20,8000); mAudio=new Audio(mUrl); mAudio.loop=true; mAudio.volume=1; mAudio.setAttribute('playsinline',''); }
+    await mAudio.play();
     if('mediaSession' in navigator){
-      navigator.mediaSession.setActionHandler('nexttrack',()=>go(1));
-      navigator.mediaSession.setActionHandler('previoustrack',()=>go(-1));
-      navigator.mediaSession.setActionHandler('seekforward',()=>go(1));
-      navigator.mediaSession.setActionHandler('seekbackward',()=>go(-1));
-      navigator.mediaSession.setActionHandler('play',()=>{go(1);navigator.mediaSession.playbackState='playing';});
-      navigator.mediaSession.setActionHandler('pause',()=>{go(1);navigator.mediaSession.playbackState='playing';});
+      const ms=navigator.mediaSession, set=(n,f)=>{try{ms.setActionHandler(n,f);}catch(e){}};
+      set('nexttrack',()=>go(1)); set('previoustrack',()=>go(-1));
+      set('seekforward',()=>go(1)); set('seekbackward',()=>go(-1));
+      set('play',()=>{ if(mAudio.paused) mAudio.play(); go(1); ms.playbackState='playing'; });
+      set('pause',()=>{ go(1); ms.playbackState='playing'; });
       setMeta();
     }
     mediaOn=true; $('media').classList.add('on'); $('media').textContent='리모컨 ●';
-  }catch(err){ alert('미디어 리모컨을 켜지 못했어요: '+err.message); }
+  }catch(err){ $('status').textContent='리모컨 실패: '+(err.name||err.message); return; }
+  drawStatus();
 }
 function disableMedia(){
-  mediaOn=false; if(audio){audio.pause();}
-  if('mediaSession' in navigator){ navigator.mediaSession.playbackState='none'; }
-  $('media').classList.remove('on'); $('media').textContent='리모컨 ○';
+  mediaOn=false; if(mAudio) mAudio.pause();
+  if('mediaSession' in navigator) navigator.mediaSession.playbackState='none';
+  $('media').classList.remove('on'); $('media').textContent='리모컨 ○'; drawStatus();
 }
 $('media').addEventListener('click',e=>{e.stopPropagation(); mediaOn?disableMedia():enableMedia();});
+setInterval(()=>{ if(mediaOn){ if(mAudio&&mAudio.paused) mAudio.play().catch(()=>{}); drawStatus(); } }, 4000);
 
 /* ---------- 편집기 ---------- */
-$('edit').addEventListener('click',e=>{
-  e.stopPropagation();
-  $('ta').value=SRC; $('len').value=MAXLEN; $('lenval').textContent=MAXLEN+'자';
+function openSheet(first){
+  $('sheetTitle').textContent = first ? '대본을 붙여넣고 시작하세요' : '대본 수정';
+  $('ta').value = first ? '' : SRC;
+  $('len').value=MAXLEN; $('lenval').textContent=MAXLEN+'자';
+  $('cancel').style.display = CARDS.length ? '' : 'none';
   $('sheet').classList.add('open'); spenOn=false;
-});
-$('len').addEventListener('input',()=>{ $('lenval').textContent=$('len').value+'자'; });
-$('cancel').addEventListener('click',()=>{ $('sheet').classList.remove('open'); setSpen(true); });
-$('loadDefault').addEventListener('click',()=>{ $('ta').value=DEFAULT_SRC; });
+}
+$('edit').addEventListener('click',e=>{e.stopPropagation();openSheet(false);});
+$('len').addEventListener('input',()=>{$('lenval').textContent=$('len').value+'자';});
+$('cancel').addEventListener('click',()=>{$('sheet').classList.remove('open');setSpen(true);});
+$('loadDefault').addEventListener('click',()=>{$('ta').value=DEFAULT_SRC;});
 $('apply').addEventListener('click',()=>{
-  SRC=$('ta').value; MAXLEN=+$('len').value;
+  const v=$('ta').value.trim();
+  if(!v){ $('ta').focus(); return; }
+  SRC=v; MAXLEN=+$('len').value;
   localStorage.setItem('cue_src',SRC); localStorage.setItem('cue_len',MAXLEN);
   CARDS=build(SRC,MAXLEN); i=0; render();
   $('sheet').classList.remove('open'); setSpen(true);
@@ -316,7 +342,11 @@ function startTimer(){ if(tick)return; t0=Date.now();
     $('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},250); }
 function stopTimer(){ clearInterval(tick); tick=null; $('timer').textContent='0:00'; }
 
-render();
+window.__cue={go:n=>go(n),state:()=>({i:i,n:CARDS.length,mediaOn:mediaOn,
+  playing:!!mAudio&&!mAudio.paused,dur:mAudio?mAudio.duration:null,
+  meta:(navigator.mediaSession&&navigator.mediaSession.metadata)?navigator.mediaSession.metadata.title:null})};
+
+if(CARDS.length){ render(); setSpen(true); } else { openSheet(true); }
 </script>
 </body>
 </html>
